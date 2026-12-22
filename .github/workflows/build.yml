@@ -79,6 +79,7 @@ jobs:
           push: true
           build-args: |
             VITE_GOOGLE_CLIENT_ID=${{ steps.google.outputs.client_id }}
+            VITE_ORG_NAME=${{ vars.VITE_ORG_NAME }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
