@@ -1,0 +1,12 @@
+.git
+.conductor
+agent
+ui/node_modules
+ui/dist
+ui/.env
+.env
+.env.example
+docker-compose.yml
+**/__pycache__
+**/*.pyc
+*.md

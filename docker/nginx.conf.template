@@ -1,0 +1,45 @@
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # Proxy API calls to the agent, stripping the /api prefix (same
+    # rewrite as the Vite dev proxy). The doris_agent upstream (the
+    # primary agent plus an optional failover-partner backup) is written
+    # by 15-agent-upstream.envsh at container start.
+    location /api/ {
+        proxy_pass ${DORIS_AGENT_SCHEME}://doris_agent/;
+        # Fail over quickly when the primary's server is unreachable;
+        # nginx only retries a request on the backup if it never reached
+        # the primary, so a write is never sent twice.
+        proxy_connect_timeout 3s;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    # A full sync answers only when it finishes, which takes minutes with
+    # many scopes. At the default 60s read timeout nginx would report a
+    # failure and count it against the primary, sending traffic to the
+    # backup for 30s.
+    location = /api/sync {
+        proxy_pass ${DORIS_AGENT_SCHEME}://doris_agent/sync;
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 15m;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    # Hashed build assets are safe to cache forever
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    # SPA fallback so React Router routes work on hard refresh
+    location / {
+        try_files $uri /index.html;
+    }
+}

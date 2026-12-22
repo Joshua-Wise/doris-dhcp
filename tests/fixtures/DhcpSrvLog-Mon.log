@@ -1,0 +1,49 @@
+		Microsoft DHCP Service Activity Log
+
+
+Event ID  Meaning
+00	The log was started.
+01	The log was stopped.
+02	The log was temporarily paused due to low disk space.
+10	A new IP address was leased to a client.
+11	A lease was renewed by a client.
+12	A lease was released by a client.
+13	An IP address was found to be in use on the network.
+14	A lease request could not be satisfied because the scope's address pool was exhausted.
+15	A lease was denied.
+16	A lease was deleted.
+17	A lease was expired and DNS records for an expired leases have not been deleted.
+18	A lease was expired and DNS records were deleted.
+20	A BOOTP address was leased to a client.
+21	A dynamic BOOTP address was leased to a client.
+22	A BOOTP request could not be satisfied because the scope's address pool for BOOTP was exhausted.
+23	A BOOTP IP address was deleted after checking to see it was not in use.
+24	IP address cleanup operation has began.
+25	IP address cleanup statistics.
+30	DNS update request to the named DNS server.
+31	DNS update failed.
+32	DNS update successful.
+33	Packet dropped due to NAP policy.
+34	DNS update request failed.as the DNS update request queue limit exceeded.
+35	DNS update request failed.
+36	Packet dropped because the server is in failover standby role or the hash of the client ID does not match.
+50+	Codes above 50 are used for Rogue Server Detection information.
+
+QResult: 0: NoQuarantine, 1:Quarantine, 2:Drop Packet, 3:Probation,6:No Quarantine Information ProbationTime:Year-Month-Day Hour:Minute:Second:MilliSecond.
+
+ID,Date,Time,Description,IP Address,Host Name,MAC Address,User Name, TransactionID, QResult,Probationtime, CorrelationID,Dhcid,VendorClass(Hex),VendorClass(ASCII),UserClass(Hex),UserClass(ASCII),RelayAgentInformation,DnsRegError.
+00,08/10/26,23:59:58,Started,,,,,0,6,,,,,,,,,0
+24,08/11/26,00:00:04,Database Cleanup Begin,,,,,0,6,,,,,,,,,0
+25,08/11/26,00:00:04,0 leases expired and 0 leases deleted,,,,,0,6,,,,,,,,,0
+10,08/11/26,07:32:15,Assign,10.20.30.40,LAPTOP-4432.example.com,AABBCCDDEEFF,,1234567,0,,,,0x4D53465420352E30,MSFT 5.0,,,,0
+11,08/11/26,07:35:02,Renew,10.20.30.41,DESKTOP-0FE9.example.com,001122334455,,2345678,0,,,,0x4D53465420352E30,MSFT 5.0,,,,0
+30,08/11/26,07:35:03,DNS Update Request,10.20.30.41,DESKTOP-0FE9.example.com,,,0,6,,,,,,,,,0
+32,08/11/26,07:35:04,DNS Update Successful,10.20.30.41,DESKTOP-0FE9.example.com,,,0,6,,,,,,,,,0
+12,08/11/26,08:01:30,Release,10.20.30.40,LAPTOP-4432.example.com,AABBCCDDEEFF,,3456789,0,,,,,,,,,0
+13,08/11/26,08:05:00,Conflict,10.20.30.99,,,,0,6,,,,,,,,,0
+17,08/11/26,08:10:11,DNS record not deleted,10.20.31.7,,,,0,6,,,,,,,,,0
+18,08/11/26,08:10:12,Expired,10.20.31.8,,,,0,6,,,,,,,,,0
+16,08/11/26,08:15:44,Deleted,10.20.30.55,,,,0,6,,,,,,,,,0
+20,08/11/26,08:20:00,BOOTP Assign,10.20.32.10,printer-lab2,00A0DE123456,,4567890,0,,,,,,,,,0
+11,08/11/26,08:22:19,Renew,10.20.30.42,,74D435AA00FF,,5678901,0,,,,,,,,,0
+15,08/11/26,08:25:00,NACK,10.20.99.99,,,,0,6,,,,,,,,,0

@@ -1,0 +1,28 @@
+#!/bin/sh
+# Builds the agent upstream for nginx from DORIS_AGENT_URL and the
+# optional DORIS_AGENT_BACKUP_URL (a DHCP failover partner's agent).
+# envsubst can't express "backup only if set", so this writes the
+# upstream block itself. Sourced (.envsh) by the nginx entrypoint before
+# 20-envsubst-on-templates.sh, so DORIS_AGENT_SCHEME reaches the
+# template.
+
+hostport() {
+    # http://host:port/ -> host:port
+    echo "$1" | sed -e 's#^[a-zA-Z]*://##' -e 's#/.*$##'
+}
+
+DORIS_AGENT_SCHEME=$(echo "${DORIS_AGENT_URL}" | sed -n 's#^\([a-zA-Z]*\)://.*#\1#p')
+export DORIS_AGENT_SCHEME="${DORIS_AGENT_SCHEME:-http}"
+
+{
+    echo "upstream doris_agent {"
+    # One failed connect marks the primary down for 30s, then nginx
+    # tries it again
+    echo "    server $(hostport "${DORIS_AGENT_URL}") max_fails=1 fail_timeout=30s;"
+    if [ -n "${DORIS_AGENT_BACKUP_URL}" ]; then
+        echo "    server $(hostport "${DORIS_AGENT_BACKUP_URL}") backup;"
+    fi
+    echo "}"
+} > /etc/nginx/conf.d/agent-upstream.conf
+
+echo "doris: agent ${DORIS_AGENT_URL}${DORIS_AGENT_BACKUP_URL:+, backup ${DORIS_AGENT_BACKUP_URL}}"

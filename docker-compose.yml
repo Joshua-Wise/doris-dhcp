@@ -1,0 +1,26 @@
+services:
+  doris:
+    # Tag is rewritten by .github/workflows/build.yml — don't edit by hand.
+    image: ghcr.io/joshua-wise/doris-dhcp:sha-448ffac
+    container_name: doris
+    ports:
+      # Point your reverse proxy (e.g. doris.example.com) at this host port.
+      - "${UI_PORT:-3100}:80"
+    environment:
+      # Where nginx proxies /api/* — the Doris agent on your DHCP server.
+      # Read at container start, so the same image can point at different agents.
+      - DORIS_AGENT_URL=${DORIS_AGENT_URL:-http://localhost:8080}
+      # DHCP failover partner's agent; nginx uses it only while the
+      # primary is unreachable. Empty disables failover.
+      - DORIS_AGENT_BACKUP_URL=${DORIS_AGENT_BACKUP_URL:-}
+    # Optional host-side config; absent .env is not an error.
+    env_file:
+      - path: .env
+        required: false
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s

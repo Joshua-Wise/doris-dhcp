@@ -1,0 +1,131 @@
+name: Build and publish image
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "README.md"
+      - "docker-compose.yml"
+  # Manual re-run, for when a push was skipped or a rebuild is wanted.
+  workflow_dispatch:
+
+# Serialize builds on main so two runs cannot race to pin the compose file.
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  publish:
+    name: Build and push
+    runs-on: ubuntu-latest
+    permissions:
+      # contents: write so the pin step below can commit docker-compose.yml.
+      contents: write
+      packages: write
+    steps:
+      # Default ref (the pushed commit) is deliberate: the image must contain
+      # exactly the code that GITHUB_SHA names, since that SHA becomes its tag.
+      - uses: actions/checkout@v5
+
+      # GHCR rejects uppercase image paths, and this repository name has two.
+      - name: Derive the lowercase image name
+        id: image
+        run: echo "name=${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      # VITE_GOOGLE_CLIENT_ID is compiled into the UI bundle at build time, so
+      # it has to come from repo config rather than the deployed .env. It ends
+      # up in client-side JavaScript, so a repository *variable* is the natural
+      # home; a secret of the same name also works.
+      - name: Resolve Google client ID
+        id: google
+        env:
+          CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID || secrets.VITE_GOOGLE_CLIENT_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CLIENT_ID}" ]; then
+            echo "::error::VITE_GOOGLE_CLIENT_ID is not set. Add it under Settings > Secrets and variables > Actions > Variables, or Google Sign-In will be broken in the published image."
+            exit 1
+          fi
+          echo "client_id=${CLIENT_ID}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Supplies both the sha-<short> tag the compose file is pinned to and the
+      # OCI labels (notably org.opencontainers.image.revision) that make a
+      # running container traceable back to the commit that produced it.
+      - name: Derive tags and labels
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ steps.image.outputs.name }}
+          tags: |
+            type=sha,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: |
+            VITE_GOOGLE_CLIENT_ID=${{ steps.google.outputs.client_id }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Pin docker-compose.yml to the immutable tag we just pushed.
+      #
+      # This is what actually deploys. Arcane's GitOps sync watches this file
+      # and only acts when the commit changes, so a code-only commit would
+      # otherwise never reach the container: the sync fires while the image is
+      # still building, sees no compose change, and no-ops. Committing the tag
+      # *after* the push inverts that — the commit cannot exist before the
+      # image does, so there is no race left to lose.
+      #
+      # sed rather than yq: yq rewrites the document and would strip the
+      # comments that explain this file.
+      - name: Pin the compose file to this image
+        if: github.ref == 'refs/heads/main'
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+        run: |
+          set -euo pipefail
+          SHORT_SHA="${GITHUB_SHA::7}"
+          TAG="sha-${SHORT_SHA}"
+
+          sed -i -E "s|(image: ghcr\.io/${IMAGE}:)[A-Za-z0-9._-]+|\1${TAG}|" docker-compose.yml
+          grep -q "image: ghcr.io/${IMAGE}:${TAG}" docker-compose.yml \
+            || { echo "::error::compose image line did not match; pin failed"; exit 1; }
+
+          if git diff --quiet -- docker-compose.yml; then
+            echo "Already pinned to ${TAG}; nothing to commit."
+            exit 0
+          fi
+
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docker-compose.yml
+          # The skip-ci marker stops this commit from triggering another
+          # build; without it the new sha would pin again, forever. The
+          # paths-ignore filter above is the structural backstop, since this
+          # commit only ever touches docker-compose.yml.
+          #
+          # Careful: GitHub scans the whole commit message for that marker, so
+          # never write it literally in a hand-written commit message — it will
+          # silently skip that build.
+          git commit -m "deploy: ${TAG} [skip ci]"
+
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          echo "Pinned docker-compose.yml to ${TAG}"

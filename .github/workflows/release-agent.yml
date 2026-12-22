@@ -1,0 +1,125 @@
+name: Build Windows agent package
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  WINSW_URL: https://github.com/winsw/winsw/releases/download/v2.12.0/WinSW-x64.exe
+  WINSW_SHA256: 05b82d46ad331cc16bdc00de5c6332c1ef818df8ceefcd49c726553209b3a0da
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            agent/requirements.txt
+            tray/requirements.txt
+
+      - name: Validate installer scripts under Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          foreach ($f in @("installer\install.ps1", "installer\uninstall.ps1")) {
+            $errs = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Resolve-Path $f), [ref]$null, [ref]$errs) | Out-Null
+            if ($errs) { $errs | Format-List; throw "$f fails to parse under PS 5.1" }
+            Write-Host "$f parses OK"
+          }
+
+      - name: Install dependencies
+        run: pip install -r agent/requirements.txt -r tray/requirements.txt pyinstaller
+
+      - name: Build agent (onedir)
+        run: pyinstaller packaging/doris-agent.spec --noconfirm
+
+      - name: Build tray (onefile)
+        run: pyinstaller packaging/doris-tray.spec --noconfirm
+
+      - name: Smoke test frozen agent
+        shell: pwsh
+        run: |
+          $cfg = Join-Path $env:RUNNER_TEMP "doris-smoke"
+          New-Item -ItemType Directory -Force -Path $cfg | Out-Null
+          Set-Content -Path (Join-Path $cfg ".env") -Value @(
+            "DORIS_SYNC_ON_STARTUP=false",
+            "DORIS_API_KEY=smoke-test-key"
+          )
+          $env:DORIS_CONFIG_DIR = $cfg
+          $proc = Start-Process -FilePath "dist\doris-agent\doris-agent.exe" -PassThru `
+            -RedirectStandardOutput "$cfg\stdout.log" -RedirectStandardError "$cfg\stderr.log"
+          try {
+            $health = $null
+            foreach ($i in 1..30) {
+              Start-Sleep -Seconds 1
+              if ($proc.HasExited) { break }
+              try {
+                $health = Invoke-RestMethod -Uri "http://127.0.0.1:8080/health" -TimeoutSec 2
+                break
+              } catch { }
+            }
+            if (-not $health) { throw "Agent never answered /health" }
+            Write-Host "Health: $($health | ConvertTo-Json -Compress)"
+
+            # Auth middleware must reject a bad key on data endpoints
+            $code = 0
+            try {
+              Invoke-WebRequest -Uri "http://127.0.0.1:8080/scopes" `
+                -Headers @{ "X-API-Key" = "wrong-key" } -TimeoutSec 5 | Out-Null
+            } catch { $code = [int]$_.Exception.Response.StatusCode }
+            if ($code -ne 401) { throw "Expected 401 for bad API key, got $code" }
+            Write-Host "Auth check passed (401 for bad key)."
+          } finally {
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+            Write-Host "--- agent stdout ---"; Get-Content "$cfg\stdout.log" -ErrorAction SilentlyContinue
+            Write-Host "--- agent stderr ---"; Get-Content "$cfg\stderr.log" -ErrorAction SilentlyContinue
+          }
+
+      - name: Download WinSW (pinned)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri $env:WINSW_URL -OutFile winsw.exe
+          $hash = (Get-FileHash winsw.exe -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:WINSW_SHA256) { throw "WinSW checksum mismatch: $hash" }
+
+      - name: Assemble package
+        shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF -like "refs/tags/*") {
+            $env:GITHUB_REF_NAME
+          } else {
+            "dev-" + $env:GITHUB_SHA.Substring(0, 7)
+          }
+          "PACKAGE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+          $stage = "stage\Doris"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -Recurse dist\doris-agent "$stage\agent"
+          Copy-Item dist\doris-tray.exe $stage
+          Copy-Item winsw.exe "$stage\doris-service.exe"
+          Copy-Item packaging\winsw\doris-service.xml $stage
+          Copy-Item agent\.env.example "$stage\.env.example"
+          Copy-Item installer\install.ps1, installer\uninstall.ps1 $stage
+          Compress-Archive -Path "$stage\*" -DestinationPath "doris-agent-win64-$version.zip"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: doris-agent-win64-${{ env.PACKAGE_VERSION }}
+          path: doris-agent-win64-*.zip
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: doris-agent-win64-*.zip
