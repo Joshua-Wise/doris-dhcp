@@ -232,7 +232,7 @@ UI_PORT=3100
 for nginx to use while the primary is unreachable (see
 [DHCP failover partners](#dhcp-failover-partners)).
 
-`DORIS_AGENT_URL` is read at container start, so the same image can point at different agents. The Google client ID is different — it is baked into the bundle at build time from the `VITE_GOOGLE_CLIENT_ID` build arg, which the workflow reads from the repository variable (or secret) of the same name. Changing it requires a rebuild, not a restart.
+`DORIS_AGENT_URL` is read at container start, so the same image can point at different agents. The Google client ID is different — it is baked into the bundle at build time from the `VITE_GOOGLE_CLIENT_ID` build arg, which the workflow reads from the repository variable (or secret) of the same name. Changing it requires a rebuild, not a restart. The optional `VITE_ORG_NAME` works the same way: set it as a repository variable to show your organization's name at the bottom of the sign-in page.
 
 ### Google SSO Authentication
 
