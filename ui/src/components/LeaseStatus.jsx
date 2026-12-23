@@ -1,4 +1,4 @@
-import StatusBadge from '@/layout/StatusBadge'
+import StatusBadge from 'wise-ui/layout/StatusBadge'
 import { classifyState } from '../lib/format'
 
 export default function LeaseStatus({ state }) {

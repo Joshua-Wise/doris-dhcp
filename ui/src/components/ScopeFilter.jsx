@@ -1,4 +1,4 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'wise-ui/components/ui/select'
 
 export default function ScopeFilter({ value, onChange, scopeIds, scopeNames }) {
   return (

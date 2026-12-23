@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button'
+import { Button } from 'wise-ui/components/ui/button'
 
 // Second click for a row action: Confirm / Cancel in place of the button
 export default function InlineConfirm({ label = 'Confirm', pending, destructive = false, onConfirm, onCancel }) {

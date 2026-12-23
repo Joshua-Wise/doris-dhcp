@@ -1,6 +1,6 @@
 import { cn } from 'cn'
-import { SidebarGroup, SidebarGroupLabel } from '@/components/ui/sidebar'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SidebarGroup, SidebarGroupLabel } from 'wise-ui/components/ui/sidebar'
+import { Tooltip, TooltipContent, TooltipTrigger } from 'wise-ui/components/ui/tooltip'
 import { formatSyncAge } from './formatSyncAge'
 
 export function OnlineStatus({ isOnline, className }) {

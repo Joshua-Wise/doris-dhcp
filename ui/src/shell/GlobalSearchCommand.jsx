@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ListIcon, LockIcon, NetworkIcon } from 'lucide-react'
-import { CommandGroup, CommandItem } from '@/components/ui/command'
-import CommandMenu from '@/layout/CommandMenu'
+import { CommandGroup, CommandItem } from 'wise-ui/components/ui/command'
+import CommandMenu from 'wise-ui/layout/CommandMenu'
 import { globalSearch } from '../api/client'
 
 const MIN_LENGTH = 2

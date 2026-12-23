@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import AuthLayout from '@/theme/AuthLayout'
-import GoogleSignInButton from '@/theme/GoogleSignInButton'
+import AuthLayout from 'wise-ui/auth/AuthLayout'
+import GoogleSignInButton from 'wise-ui/auth/GoogleSignInButton'
 import { useAuth } from '../contexts/AuthContext'
 
 export default function LoginPage() {

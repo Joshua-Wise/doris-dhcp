@@ -1,4 +1,4 @@
-import StatusBadge from '@/layout/StatusBadge'
+import StatusBadge from 'wise-ui/layout/StatusBadge'
 import { scopeLevel } from '../lib/scopeLevel'
 
 const badges = {

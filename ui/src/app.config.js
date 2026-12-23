@@ -1,8 +1,9 @@
 import { WifiIcon } from 'lucide-react'
+import { defineAppConfig } from 'wise-ui/config'
 
-// Everything the shared theme needs to know about this app. THEME.md
-// describes each setting.
-export default {
+// Everything wise-ui needs to know about this app. Its README describes each
+// setting.
+export default defineAppConfig({
   name: 'Doris',
   tagline: 'Network Manager',
   icon: WifiIcon,
@@ -14,4 +15,4 @@ export default {
   orgName: import.meta.env.VITE_ORG_NAME,
   defaultTheme: 'system',
   themeStorageKey: 'doris-theme',
-}
+})
