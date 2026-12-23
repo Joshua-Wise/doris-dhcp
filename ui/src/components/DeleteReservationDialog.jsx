@@ -1,4 +1,4 @@
-import ConfirmDialog from '@/layout/ConfirmDialog'
+import ConfirmDialog from 'wise-ui/layout/ConfirmDialog'
 
 // Open while `reservation` is set. `mutation` takes { scopeId, ipAddress }.
 export default function DeleteReservationDialog({ reservation, mutation, onClose }) {

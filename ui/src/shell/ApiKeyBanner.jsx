@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { KeyRoundIcon } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Button } from 'wise-ui/components/ui/button'
+import { Input } from 'wise-ui/components/ui/input'
 import { getApiKey, setApiKey } from '../api/client'
 
 export default function ApiKeyBanner({ onSaved }) {

@@ -1,3 +1,5 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "./theme/theme.css";
+@import "wise-ui/theme.css";
+/* Tailwind skips node_modules unless told otherwise */
+@source "../node_modules/wise-ui/src";
