@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LayoutDashboardIcon, ListIcon, LockIcon, NetworkIcon, RefreshCwIcon, UsersIcon, WifiIcon } from 'lucide-react'
+import { LayoutDashboardIcon, ListIcon, LockIcon, NetworkIcon, RefreshCwIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import AppShell from '@/layout/AppShell'
 import { SearchButton } from '@/layout/CommandMenu'
@@ -11,8 +11,6 @@ import GlobalSearchCommand from './GlobalSearchCommand'
 import ServerStatus, { OnlineStatus } from './ServerStatus'
 import { formatSyncAge } from './formatSyncAge'
 import { useAppStatus } from './useAppStatus'
-
-const brand = { name: 'Doris', tagline: 'Network Manager', icon: WifiIcon }
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboardIcon, end: true },
@@ -40,7 +38,6 @@ export default function DorisShell({ children }) {
 
   return (
     <AppShell
-      brand={brand}
       navGroups={[{ label: 'Navigation', items: me?.is_admin ? [...navItems, ...adminItems] : navItems }]}
       sidebarTop={<ServerStatus health={health} syncStatus={syncStatus} isOnline={isOnline} />}
       sidebarFooter={user && <UserMenu name={user.name} email={user.email} picture={user.picture} onSignOut={logout} />}

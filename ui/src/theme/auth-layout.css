@@ -1,18 +1,18 @@
 /*
- * Backdrop, card tint and glow for AuthLayout.jsx, which sets --auth-accent.
+ * Backdrop, card tint and glow for AuthLayout.jsx.
  * Colors come from theme.css, so light and dark both follow the theme.
  */
 
 .auth-layout {
   --auth-dot: color-mix(in oklab, var(--foreground) 16%, transparent);
-  --auth-glow: color-mix(in oklab, var(--auth-accent) 10%, transparent);
+  --auth-glow: color-mix(in oklab, var(--primary) 10%, transparent);
   position: relative;
   isolation: isolate;
   overflow: hidden;
 }
 
 .dark .auth-layout {
-  --auth-glow: color-mix(in oklab, var(--auth-accent) 16%, transparent);
+  --auth-glow: color-mix(in oklab, var(--primary) 16%, transparent);
 }
 
 .auth-layout::before,
@@ -38,12 +38,11 @@
 }
 
 .auth-layout-card {
-  border-color: color-mix(in oklab, var(--auth-accent) 25%, var(--border));
+  border-color: color-mix(in oklab, var(--primary) 25%, var(--border));
 }
 
 .auth-layout-icon {
-  background: var(--auth-accent);
-  box-shadow: 0 0 2rem color-mix(in oklab, var(--auth-accent) 40%, transparent);
+  box-shadow: 0 0 2rem color-mix(in oklab, var(--primary) 40%, transparent);
 }
 
 @media (prefers-reduced-motion: no-preference) {

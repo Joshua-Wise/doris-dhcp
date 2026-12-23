@@ -6,7 +6,7 @@ import { GoogleOAuthProvider } from '@react-oauth/google'
 import './index.css'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { ThemeProvider } from './layout/ThemeProvider'
-import { THEME_STORAGE_KEY } from './shell/theme'
+import appConfig from './app.config'
 import App from './App.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Scopes from './pages/Scopes.jsx'
@@ -40,7 +40,7 @@ function PublicRoute({ children }) {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <ThemeProvider storageKey={THEME_STORAGE_KEY}>
+    <ThemeProvider config={appConfig}>
       <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
         <QueryClientProvider client={queryClient}>
           <BrowserRouter>
