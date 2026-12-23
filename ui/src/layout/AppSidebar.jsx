@@ -13,17 +13,18 @@ import {
   SidebarRail,
   useSidebar,
 } from '@/components/ui/sidebar'
+import BrandMark from './BrandMark'
+import { useAppConfig } from './ThemeProvider'
 
-function Brand({ name, tagline, icon: Icon, to = '/' }) {
+function Brand() {
+  const { name, tagline, icon } = useAppConfig()
   const { setOpenMobile } = useSidebar()
   return (
     <SidebarMenu>
       <SidebarMenuItem>
         <SidebarMenuButton asChild size="lg" tooltip={name}>
-          <Link to={to} onClick={() => setOpenMobile(false)}>
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-              <Icon className="size-5" />
-            </span>
+          <Link to="/" onClick={() => setOpenMobile(false)}>
+            <BrandMark icon={icon} className="size-8 rounded-lg" iconClassName="size-5" />
             <span className="grid flex-1 text-left leading-tight">
               <span className="truncate font-semibold">{name}</span>
               {tagline && <span className="truncate text-xs text-muted-foreground">{tagline}</span>}
@@ -56,11 +57,11 @@ function NavItem({ to, label, icon: Icon, end = false }) {
   )
 }
 
-export default function AppSidebar({ brand, navGroups, top, footer }) {
+export default function AppSidebar({ navGroups, top, footer }) {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <Brand {...brand} />
+        <Brand />
       </SidebarHeader>
       <SidebarContent>
         {top}

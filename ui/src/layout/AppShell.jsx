@@ -2,13 +2,13 @@ import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import AppSidebar from './AppSidebar'
 import Header from './Header'
-import { useTheme } from './ThemeProvider'
+import { useAppConfig, useTheme } from './ThemeProvider'
 
 // shadcn's SidebarProvider writes this cookie but leaves reading it to us
 const startsOpen = () => !document.cookie.includes('sidebar_state=false')
 
-// The whole admin frame. Everything app-specific comes in as props:
-//   brand          { name, tagline, icon, to }
+// The whole admin frame. The brand comes from the app config, the rest of
+// what's app-specific as props:
 //   navGroups      [{ label, items: [{ to, label, icon, end }] }]
 //   sidebarTop     slot between the brand and the navigation
 //   sidebarFooter  slot at the bottom of the sidebar (usually UserMenu)
@@ -16,7 +16,6 @@ const startsOpen = () => !document.cookie.includes('sidebar_state=false')
 //   headerActions  slot at the right of the header
 //   banner         slot between the header and the page
 export default function AppShell({
-  brand,
   navGroups,
   sidebarTop,
   sidebarFooter,
@@ -25,12 +24,13 @@ export default function AppShell({
   banner,
   children,
 }) {
+  const { name } = useAppConfig()
   const { resolvedTheme } = useTheme()
   return (
     <SidebarProvider defaultOpen={startsOpen()}>
-      <AppSidebar brand={brand} navGroups={navGroups} top={sidebarTop} footer={sidebarFooter} />
+      <AppSidebar navGroups={navGroups} top={sidebarTop} footer={sidebarFooter} />
       <SidebarInset className="min-w-0">
-        <Header title={brand.name} search={search} actions={headerActions} />
+        <Header title={name} search={search} actions={headerActions} />
         {banner}
         <div className="flex-1">{children}</div>
       </SidebarInset>

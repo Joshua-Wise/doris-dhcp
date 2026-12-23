@@ -2,12 +2,18 @@
  * Shared admin theme: the one file that defines colors, radius and fonts.
  * Variable names are shadcn/ui's standard ones, plus success/warning/info
  * status colors. Keep app-specific names out of it. See THEME.md.
+ *
+ * --brand and --brand-dark are the app's accent in light and dark mode. The
+ * app config overrides them; everything accent-colored follows.
  */
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
   color-scheme: light;
+
+  --brand: oklch(0.546 0.245 262.881);
+  --brand-dark: oklch(0.623 0.214 259.815);
 
   --radius: 0.625rem;
 
@@ -17,8 +23,12 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.546 0.245 262.881);
-  --primary-foreground: oklch(0.985 0 0);
+  --primary: var(--brand);
+  /* Near-white on the accent, or near-black if the accent is light */
+  --primary-foreground: var(
+    --brand-foreground,
+    oklch(from var(--primary) clamp(0.205, (0.65 - l) * 1000, 0.985) 0 0)
+  );
   --secondary: oklch(0.955 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.955 0 0);
@@ -28,7 +38,7 @@
   --destructive: oklch(0.55 0.23 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.87 0 0);
-  --ring: oklch(0.623 0.214 259.815);
+  --ring: var(--brand-dark);
 
   /* Status colors. Readable as text on background, card and their own
      10% tint; the -foreground partner sits on the solid color. */
@@ -39,7 +49,7 @@
   --info: oklch(0.5 0.134 242.749);
   --info-foreground: oklch(0.985 0 0);
 
-  --chart-1: oklch(0.623 0.214 259.815);
+  --chart-1: var(--brand-dark);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.606 0.25 292.717);
@@ -47,12 +57,12 @@
 
   --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.269 0 0);
-  --sidebar-primary: oklch(0.546 0.245 262.881);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: oklch(0.955 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.623 0.214 259.815);
+  --sidebar-ring: var(--ring);
 }
 
 .dark {
@@ -64,8 +74,7 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.623 0.214 259.815);
-  --primary-foreground: oklch(0.985 0 0);
+  --primary: var(--brand-dark);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -75,7 +84,6 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.623 0.214 259.815);
 
   --success: oklch(0.765 0.177 163.223);
   --success-foreground: oklch(0.205 0 0);
@@ -84,7 +92,6 @@
   --info: oklch(0.746 0.16 232.661);
   --info-foreground: oklch(0.205 0 0);
 
-  --chart-1: oklch(0.623 0.214 259.815);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.702 0.183 293.541);
@@ -92,12 +99,9 @@
 
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.922 0 0);
-  --sidebar-primary: oklch(0.623 0.214 259.815);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.623 0.214 259.815);
 }
 
 @theme inline {
