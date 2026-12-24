@@ -4,6 +4,7 @@ import { PlusIcon, Trash2Icon } from 'lucide-react'
 import { Button } from 'wise-ui/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'wise-ui/components/ui/dialog'
 import { Input } from 'wise-ui/components/ui/input'
+import { Label } from 'wise-ui/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'wise-ui/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'wise-ui/components/ui/table'
 import PageHeader, { Page } from 'wise-ui/layout/PageHeader'
@@ -48,8 +49,8 @@ function CreateReservationForm({ scopes, onClose, onCreated }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="space-y-1.5">
-        <label htmlFor={`${id}-scope`} className="text-sm font-medium">Scope</label>
+      <div className="space-y-2">
+        <Label htmlFor={`${id}-scope`}>Scope</Label>
         <Select value={form.scope_id} onValueChange={(scope_id) => setForm({ ...form, scope_id })}>
           <SelectTrigger id={`${id}-scope`} className="w-full">
             <SelectValue placeholder="Select a scope..." />
@@ -62,8 +63,8 @@ function CreateReservationForm({ scopes, onClose, onCreated }) {
         </Select>
       </div>
       {textFields.map(({ key, label, placeholder, required }) => (
-        <div key={key} className="space-y-1.5">
-          <label htmlFor={`${id}-${key}`} className="text-sm font-medium">{label}</label>
+        <div key={key} className="space-y-2">
+          <Label htmlFor={`${id}-${key}`}>{label}</Label>
           <Input
             id={`${id}-${key}`}
             value={form[key]}

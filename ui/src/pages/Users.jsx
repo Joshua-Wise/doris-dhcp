@@ -4,7 +4,9 @@ import { Trash2Icon } from 'lucide-react'
 import { Badge } from 'wise-ui/components/ui/badge'
 import { Button } from 'wise-ui/components/ui/button'
 import { Card } from 'wise-ui/components/ui/card'
+import { Checkbox } from 'wise-ui/components/ui/checkbox'
 import { Input } from 'wise-ui/components/ui/input'
+import { Label } from 'wise-ui/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'wise-ui/components/ui/table'
 import PageHeader, { Page } from 'wise-ui/layout/PageHeader'
 import SectionCard from 'wise-ui/layout/SectionCard'
@@ -76,15 +78,10 @@ export default function Users() {
             aria-label="Email"
             className="min-w-52 flex-1"
           />
-          <label className="flex items-center gap-2 text-sm select-none">
-            <input
-              type="checkbox"
-              checked={isAdmin}
-              onChange={(e) => setIsAdmin(e.target.checked)}
-              className="size-4 accent-primary"
-            />
+          <Label className="font-normal">
+            <Checkbox checked={isAdmin} onCheckedChange={setIsAdmin} />
             Admin
-          </label>
+          </Label>
           <Button type="submit" disabled={addMutation.isPending || !email.trim()}>
             {addMutation.isPending ? 'Adding...' : 'Add User'}
           </Button>
