@@ -17,8 +17,7 @@ function authHeaders() {
   const headers = {}
   const key = getApiKey()
   if (key) headers['X-API-Key'] = key
-  // Google ID token stored by AuthContext; the agent verifies it when
-  // DORIS_GOOGLE_CLIENT_ID is configured
+  // The agent's session token, stored by AuthContext after Google sign-in
   const token = localStorage.getItem('doris-token')
   if (token) headers['Authorization'] = `Bearer ${token}`
   return headers
@@ -52,20 +51,12 @@ async function downloadFile(path, filename) {
   URL.revokeObjectURL(url)
 }
 
-// Trade a Google ID token (1-hour lifetime) for the agent's longer-lived
-// session token. Returns null when the agent can't issue one (e.g. an
-// agent older than v0.7.1), so callers can keep the Google token.
-export async function createSession(googleToken) {
-  try {
-    const res = await fetch(`${BASE_URL}/auth/session`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${googleToken}` },
-    })
-    if (!res.ok) return null
-    return (await res.json()).token
-  } catch {
-    return null
-  }
+// Pick up the session token the agent created at the end of Google sign-in.
+// Not under BASE_URL: the browser's sign-in cookies are scoped to /auth/google.
+export async function collectSession() {
+  const res = await fetch('/auth/google/session', { method: 'POST' })
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
+  return (await res.json()).token
 }
 
 export function getHealth() {

@@ -21,6 +21,15 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
 
+    # Google sign-in: browser navigations, so no /api prefix. The agent
+    # serves these paths as they are.
+    location /auth/ {
+        proxy_pass ${DORIS_AGENT_SCHEME}://doris_agent;
+        proxy_connect_timeout 3s;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
     # A full sync answers only when it finishes, which takes minutes with
     # many scopes. At the default 60s read timeout nginx would report a
     # failure and count it against the primary, sending traffic to the

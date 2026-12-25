@@ -2,7 +2,6 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { GoogleOAuthProvider } from '@react-oauth/google'
 import './index.css'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { ThemeProvider } from 'wise-ui/layout/ThemeProvider'
@@ -41,27 +40,25 @@ function PublicRoute({ children }) {
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ThemeProvider config={appConfig}>
-      <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
-        <QueryClientProvider client={queryClient}>
-          <BrowserRouter>
-            <AuthProvider>
-              <Routes>
-                <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
-                <Route element={<ProtectedRoute><App /></ProtectedRoute>}>
-                  <Route index element={<Dashboard />} />
-                  <Route path="scopes" element={<Scopes />} />
-                  <Route path="scopes/:scopeId" element={<ScopeDetail />} />
-                  <Route path="leases" element={<Leases />} />
-                  <Route path="reservations" element={<Reservations />} />
-                  <Route path="users" element={<Users />} />
-                  <Route path="devices/:mac" element={<Device />} />
-                  <Route path="ips/:ip" element={<IpDetail />} />
-                </Route>
-              </Routes>
-            </AuthProvider>
-          </BrowserRouter>
-        </QueryClientProvider>
-      </GoogleOAuthProvider>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <AuthProvider>
+            <Routes>
+              <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
+              <Route element={<ProtectedRoute><App /></ProtectedRoute>}>
+                <Route index element={<Dashboard />} />
+                <Route path="scopes" element={<Scopes />} />
+                <Route path="scopes/:scopeId" element={<ScopeDetail />} />
+                <Route path="leases" element={<Leases />} />
+                <Route path="reservations" element={<Reservations />} />
+                <Route path="users" element={<Users />} />
+                <Route path="devices/:mac" element={<Device />} />
+                <Route path="ips/:ip" element={<IpDetail />} />
+              </Route>
+            </Routes>
+          </AuthProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
     </ThemeProvider>
   </StrictMode>,
 )

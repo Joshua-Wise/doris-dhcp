@@ -30,7 +30,7 @@ Doris stands for DHCP Options, Reservations, IPs & Scopes. It is a web-based das
 - **MAC Vendor Lookup** — OUI lookup button on MAC addresses using `mac-vendor-lookup` library
 - **DHCP Options** — View scope-level DHCP option values (DNS, gateway, etc.) on scope detail page
 - **Mobile Responsive** — Off-canvas sidebar with hamburger menu on small screens
-- **Authentication** — Google Sign-In gates the UI, and the agent verifies credentials server-side: set `DORIS_API_KEY` (UI sends `X-API-Key`, prompts on 401) and/or `DORIS_GOOGLE_CLIENT_ID` (agent validates the Google ID token's signature, audience, and expiry, optionally restricted to `DORIS_ALLOWED_EMAILS`). With either set, every endpoint except `/health` requires valid credentials
+- **Authentication** — Google Sign-In gates the UI, and the agent verifies credentials server-side: set `DORIS_API_KEY` (UI sends `X-API-Key`, prompts on 401) and/or Google sign-in (the agent runs the OAuth redirect and verifies the account, optionally restricted to `DORIS_ALLOWED_EMAILS` and `DORIS_ALLOWED_DOMAIN`). With either set, every endpoint except `/health` requires valid credentials
 - **User Management** — Admin-only Users page for granting portal access (stored in the agent's SQLite, so no env edits or restarts): add/remove users, grant admin. Emails in `DORIS_ALLOWED_EMAILS` are permanent bootstrap admins
 - **Sync** — Manual and background syncs auto-refresh all open pages and show a toast; Sync Now button with last-sync age in the sidebar footer
 
@@ -81,8 +81,9 @@ For a pair of Windows DHCP servers in a failover relationship, install the
 agent on both. The UI talks to one at a time.
 
 1. **Install the agent on the partner** the usual way, then copy
-   `DORIS_SESSION_SECRET`, `DORIS_GOOGLE_CLIENT_ID` and
-   `DORIS_ALLOWED_EMAILS` from the primary's `.env` so a sign-in works on
+   `DORIS_SESSION_SECRET`, `DORIS_GOOGLE_CLIENT_ID`,
+   `DORIS_GOOGLE_CLIENT_SECRET`, `DORIS_PORTAL_URL`, `DORIS_ALLOWED_EMAILS`
+   and `DORIS_ALLOWED_DOMAIN` (if used) from the primary's `.env` so a sign-in works on
    either server. Set its own `DORIS_SERVER_NAME`.
 2. **Let each server's computer account manage DHCP on the other.** The agent
    runs as LocalSystem, so it reaches the partner as `DOMAIN\<SERVER>$`. Add
@@ -117,8 +118,10 @@ like the SQLite file resolve against that same directory.
 | `DORIS_SERVER_NAME` | *(auto-detected IP)* | Display name in UI sidebar |
 | `DORIS_API_KEY` | *(empty)* | If set, accepts requests with a matching `X-API-Key` header |
 | `DORIS_READONLY_API_KEY` | *(empty)* | If set, a second `X-API-Key` limited to `GET`/`HEAD`/`OPTIONS` and denied `/users`; anything else gets 403. For read-only integrations |
-| `DORIS_GOOGLE_CLIENT_ID` | *(empty)* | If set, accepts requests bearing a valid Google ID token issued for this client ID (same value as the UI's `VITE_GOOGLE_CLIENT_ID`) |
-| `DORIS_SESSION_HOURS` | `12` | How long a UI sign-in lasts. After Google sign-in the UI trades its 1-hour Google token for an agent session token; the user is still re-checked against the Users list on every request |
+| `DORIS_GOOGLE_CLIENT_ID` | *(empty)* | OAuth client ID for Google sign-in. If set, requests need valid credentials |
+| `DORIS_GOOGLE_CLIENT_SECRET` | *(empty)* | Client secret for the same OAuth client. Keep it on the agent only |
+| `DORIS_ALLOWED_DOMAIN` | *(empty)* | Only accept accounts from this Google Workspace domain. Applies on top of the user list, and to `DORIS_ALLOWED_EMAILS` too |
+| `DORIS_SESSION_HOURS` | `12` | How long a UI sign-in lasts. The user is still re-checked against the Users list on every request |
 | `DORIS_SESSION_SECRET` | *(empty)* | Signs session tokens (the installer generates one). If empty, a random secret is used per process and everyone is signed out when the agent restarts |
 | `DORIS_ALLOWED_EMAILS` | *(empty)* | Bootstrap admin emails, comma-separated (`a@x.com,b@x.com`) or a JSON list. Other users are managed from the portal's Users page; if this is empty and no users have been added, any verified Google account is accepted |
 | `DORIS_HEALTH_CACHE_SECONDS` | `30` | How long to cache the DHCP health check (limits PowerShell spawns) |
@@ -142,7 +145,7 @@ like the SQLite file resolve against that same directory.
 | `DORIS_SNAPSHOT_INTERVAL_MINUTES` | `30` | Minimum spacing between utilization history snapshots |
 | `DORIS_SNAPSHOT_RETENTION_DAYS` | `30` | Days to keep utilization history |
 | `DORIS_DEVICE_HISTORY_RETENTION_DAYS` | `180` | Days to keep device IP-history records |
-| `DORIS_PORTAL_URL` | *(empty)* | Web portal URL, used by the tray helper's "Open Portal" (falls back to the agent's `/docs`) |
+| `DORIS_PORTAL_URL` | *(empty)* | Address people open the UI at. Google sign-in returns to `<DORIS_PORTAL_URL>/auth/google/callback`; also used by the tray helper's "Open Portal" (which falls back to the agent's `/docs`) |
 | `DORIS_CONFIG_DIR` | *(see above)* | Env var only — overrides where `.env` and relative data paths live |
 
 ### API Endpoints
@@ -172,6 +175,9 @@ like the SQLite file resolve against that same directory.
 | `GET` | `/history/thresholds` | Alert threshold configuration |
 | `GET` | `/sync/status` | Last full sync, last incremental event, `data_version` change counter, tailer state |
 | `POST` | `/sync` | Trigger an on-demand sync |
+| `GET` | `/auth/google` | Start Google sign-in (redirects to Google) |
+| `GET` | `/auth/google/callback` | Google returns here; checks the account and redirects to the UI |
+| `POST` | `/auth/google/session` | The UI collects its new session token, once |
 | `GET` | `/users/me` | Current caller's identity and admin status |
 | `GET` | `/users` | List portal users (admin) |
 | `POST` | `/users` | Add a portal user or update their role (admin) |
@@ -199,18 +205,16 @@ Long-running agents previously showed unbounded memory growth. The suspected cau
 
 ```bash
 cd ui
-cp .env.example .env
-# Edit .env and set VITE_GOOGLE_CLIENT_ID (see below)
 npm install
 npm run dev
 ```
 
-The dev server proxies `/api` to `http://localhost:8080`. To use another agent, set
+The dev server proxies `/api` and `/auth` to `http://localhost:8080`. To use another agent, set
 `DORIS_DEV_AGENT_URL` in your shell, e.g. `DORIS_DEV_AGENT_URL=http://your-dhcp-server:8080 npm run dev`.
 
 ### Docker deployment
 
-The UI ships as a prebuilt image on GHCR: nginx serving the Vite bundle, proxying `/api/*` to the agent (same prefix-stripping as the Vite dev proxy) and handling SPA routing.
+The UI ships as a prebuilt image on GHCR: nginx serving the Vite bundle, proxying `/api/*` (prefix stripped) and `/auth/*` to the agent, like the Vite dev proxy, and handling SPA routing.
 
 **Deploys are driven by Arcane**, which syncs this repo. Every push to `main` runs [`.github/workflows/build.yml`](.github/workflows/build.yml), which builds the image, pushes it to `ghcr.io/joshua-wise/doris-dhcp` as both the short commit SHA and `latest`, then rewrites the `image:` tag in `docker-compose.yml` and commits it back as `github-actions[bot]`. Arcane picks up that commit and rolls the container forward. Nothing is built on the host, and the tag in `docker-compose.yml` should never be edited by hand.
 
@@ -232,25 +236,25 @@ UI_PORT=3100
 for nginx to use while the primary is unreachable (see
 [DHCP failover partners](#dhcp-failover-partners)).
 
-`DORIS_AGENT_URL` is read at container start, so the same image can point at different agents. The Google client ID is different — it is baked into the bundle at build time from the `VITE_GOOGLE_CLIENT_ID` build arg, which the workflow reads from the repository variable (or secret) of the same name. Changing it requires a rebuild, not a restart. The optional `VITE_ORG_NAME` works the same way: set it as a repository variable to show your organization's name at the bottom of the sign-in page.
+`DORIS_AGENT_URL` is read at container start, so the same image can point at different agents. The optional `VITE_ORG_NAME`, your organization's name at the bottom of the sign-in page, is different: it is baked in at build time from the repository variable of the same name, so changing it needs a rebuild.
 
 ### Google SSO Authentication
 
-The UI requires Google Sign-In. To configure it:
+The UI requires Google sign-in, which the agent runs. To configure it:
 
-1. Go to the [Google Cloud Console](https://console.cloud.google.com/apis/credentials)
-2. Create a new project (or select an existing one)
-3. Navigate to **APIs & Services > Credentials**
-4. Click **Create Credentials > OAuth 2.0 Client ID**
-5. Set **Application type** to **Web application**
-6. Under **Authorized JavaScript origins**, add your UI's origin (e.g. `http://localhost:5173`)
-7. Click **Create** and copy the **Client ID**
-8. Set it in `ui/.env`:
+1. In the [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create an **OAuth 2.0 Client ID** of type **Web application** (or open an existing one)
+2. Under **Authorized redirect URIs**, add your UI's address plus `/auth/google/callback`, e.g. `https://doris.example.org/auth/google/callback` (`http://localhost:5173/auth/google/callback` for the dev server)
+3. Put the client ID and secret in the **agent's** `.env`, along with the UI's address, then restart the agent:
    ```
-   VITE_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+   DORIS_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+   DORIS_GOOGLE_CLIENT_SECRET=your-client-secret
+   DORIS_PORTAL_URL=https://doris.example.org
    ```
+4. List who's allowed in `DORIS_ALLOWED_EMAILS`; otherwise, until someone is added on the Users page, any Google account is accepted
 
-Google Sign-In alone only gates the UI — anyone who can reach the agent directly could still call the API. To close that gap, set the same client ID on the agent (`DORIS_GOOGLE_CLIENT_ID`) so it verifies the ID token on every request, and list who's allowed in `DORIS_ALLOWED_EMAILS` (otherwise any Google account signed into your client is accepted).
+The agent's server needs outbound HTTPS to `oauth2.googleapis.com` and `www.googleapis.com`.
+
+The UI needs an agent of v0.9.0 or later. Upgrade the agent first: v0.9.0 also still works with older UIs.
 
 ### Tech Stack
 

@@ -65,6 +65,9 @@ class Settings(BaseSettings):
     # Second X-API-Key that may only read (GET/HEAD/OPTIONS, no /users)
     readonly_api_key: str = ""
     google_client_id: str = ""
+    google_client_secret: str = ""
+    # Google Workspace domain accounts must belong to; empty = any
+    allowed_domain: str = ""
     # Signs the UI's session tokens; empty = random per process, so
     # sessions end on restart
     session_secret: str = ""
@@ -100,6 +103,8 @@ class Settings(BaseSettings):
     snapshot_interval_minutes: int = 30
     snapshot_retention_days: int = 30
     device_history_retention_days: int = 180
+    # Public address of the UI. Google sends people back to
+    # <portal_url>/auth/google/callback after sign-in.
     portal_url: str = ""
 
     _parse_lists = field_validator("allowed_emails", "cors_origins", mode="before")(
