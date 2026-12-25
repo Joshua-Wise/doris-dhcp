@@ -8,7 +8,7 @@ export default function LoginPage() {
   const [failed, setFailed] = useState(false)
 
   return (
-    <AuthLayout tagline="Sign in to manage your DHCP server">
+    <AuthLayout>
       <GoogleSignInButton onSuccess={login} onError={() => setFailed(true)} />
       {failed && (
         <p role="alert" className="text-sm text-destructive">

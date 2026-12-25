@@ -5,7 +5,7 @@ import { defineAppConfig } from 'wise-ui/config'
 // setting.
 export default defineAppConfig({
   name: 'Doris',
-  tagline: 'Network Manager',
+  tagline: 'DHCP Management',
   icon: WifiIcon,
   accent: {
     light: 'oklch(0.546 0.245 262.881)',
