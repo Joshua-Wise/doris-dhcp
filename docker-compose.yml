@@ -1,7 +1,7 @@
 services:
   doris:
     # Tag is rewritten by .github/workflows/build.yml — don't edit by hand.
-    image: ghcr.io/joshua-wise/doris-dhcp:sha-07dd9cb
+    image: ghcr.io/joshua-wise/doris-dhcp:sha-3c9a769
     container_name: doris
     ports:
       # Point your reverse proxy (e.g. doris.example.com) at this host port.
