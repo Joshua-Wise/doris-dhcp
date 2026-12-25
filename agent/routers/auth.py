@@ -91,7 +91,9 @@ async def finish_google_sign_in(
         logger.error("Google code exchange failed: %s", exc)
         return _failed("failed")
 
-    profile = await verify_google_profile(id_token) if id_token else None
+    profile = None
+    if id_token:
+        profile = await verify_google_profile(id_token, log_level=logging.WARNING)
     if not profile:
         return _failed("failed")
     if not domain_allowed(profile) or not await resolve_user(profile["email"]):
