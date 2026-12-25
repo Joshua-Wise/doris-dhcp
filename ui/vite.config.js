@@ -11,6 +11,11 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      // Google sign-in; the agent serves these paths as they are
+      '/auth': {
+        target: process.env.DORIS_DEV_AGENT_URL || 'http://localhost:8080',
+        changeOrigin: true,
+      },
       '/api': {
         target: process.env.DORIS_DEV_AGENT_URL || 'http://localhost:8080',
         changeOrigin: true,

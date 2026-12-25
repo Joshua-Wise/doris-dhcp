@@ -92,13 +92,19 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Doris Agent",
     description="REST API for Windows DHCP Server data",
-    version="0.8.0",
+    version="0.9.0",
     lifespan=lifespan,
 )
 
 # Paths that never require auth. /health exposes no DHCP data and
 # stays open so monitoring probes and the UI's connectivity badge work.
-_PUBLIC_PATHS = {"/health"}
+# The /auth/google routes are how a browser gets credentials at all.
+_PUBLIC_PATHS = {
+    "/health",
+    "/auth/google",
+    "/auth/google/callback",
+    "/auth/google/session",
+}
 
 # What the read-only API key may do: read DHCP data, nothing else. User
 # management stays off-limits even for GET.
@@ -121,7 +127,7 @@ async def require_auth(request: Request, call_next):
     With neither api_key nor google_client_id set, the API is open
     (original behavior). With either set, a request must present a
     matching X-API-Key header or a verified, authorized Google Bearer
-    token, or a session token the agent issued at /auth/session. The
+    token, or a session token the agent issued after Google sign-in. The
     caller's identity lands on request.state.user so routes
     (e.g. /users) can enforce admin access.
 

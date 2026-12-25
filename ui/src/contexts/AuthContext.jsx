@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useMemo, useCallback } from 'react'
-import { createSession } from '../api/client'
+import { collectSession } from '../api/client'
 
 const AuthContext = createContext(null)
 
@@ -26,15 +26,21 @@ function loadStoredToken() {
   return null
 }
 
+// The agent hands a new session over once, but StrictMode runs effects twice
+let collecting = null
+function collectSessionOnce() {
+  collecting ??= collectSession().finally(() => {
+    collecting = null
+  })
+  return collecting
+}
+
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(loadStoredToken)
   const user = useMemo(() => (token ? parseJwt(token) : null), [token])
 
-  const login = useCallback(async (credentialResponse) => {
-    // Prefer the agent's session token, which outlives Google's 1-hour
-    // ID token; both are JWTs with exp/email/name/picture
-    const idToken = credentialResponse.credential
-    const sessionToken = (await createSession(idToken)) || idToken
+  const completeSignIn = useCallback(async () => {
+    const sessionToken = await collectSessionOnce()
     localStorage.setItem('doris-token', sessionToken)
     setToken(sessionToken)
   }, [])
@@ -45,7 +51,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ user, token, login, logout }}>
+    <AuthContext.Provider value={{ user, token, completeSignIn, logout }}>
       {children}
     </AuthContext.Provider>
   )

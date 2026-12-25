@@ -33,7 +33,7 @@ export function useAppStatus() {
   // rejected credentials (missing API key, expired or unauthorized token)
   const authError = Boolean(syncError?.message?.startsWith('401'))
 
-  // An expired Google or session token can't recover — sign out so the user
+  // An expired session token can't recover — sign out so the user
   // re-authenticates instead of staring at 401s
   useEffect(() => {
     if (authError && token && isTokenExpired(token)) logout()

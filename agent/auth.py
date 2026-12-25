@@ -66,23 +66,30 @@ async def verify_google_profile(token: str) -> Optional[dict]:
         "email": (claims.get("email") or "").lower(),
         "name": claims.get("name"),
         "picture": claims.get("picture"),
+        # Google Workspace domain; absent for personal accounts
+        "hd": (claims.get("hd") or "").lower(),
     }
     _prune_cache(now)
     _token_cache[token] = (float(claims.get("exp", now)), profile)
     return profile
 
 
+def domain_allowed(profile: dict) -> bool:
+    """Whether the account passes DORIS_ALLOWED_DOMAIN (empty = any)."""
+    domain = settings.allowed_domain.strip().lower()
+    return not domain or profile.get("hd") == domain
+
+
 async def verify_google_token(token: str) -> Optional[str]:
     """Validate a Google ID token; return the email if genuine, else None."""
     profile = await verify_google_profile(token)
-    return profile["email"] if profile else None
+    return profile["email"] if profile and domain_allowed(profile) else None
 
 
 # --- Agent-issued sessions ----------------------------------------------
-# Google ID tokens expire after an hour and the browser sign-in flow has
-# no refresh token, so the UI trades one for a longer-lived session
-# token signed here (HS256 JWT, so the UI can read exp/name/picture the
-# same way it reads a Google token). Without a configured secret, a
+# Google ID tokens expire after an hour, so a sign-in ends with a
+# longer-lived session token signed here (HS256 JWT, so the UI can read
+# exp/name/picture). Without a configured secret, a
 # per-process one is used and sessions end when the agent restarts.
 
 _SESSION_ISSUER = "doris"

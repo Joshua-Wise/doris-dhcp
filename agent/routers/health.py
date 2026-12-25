@@ -7,7 +7,7 @@ from ..models import HealthResponse
 from ..services.dhcp import dhcp_service
 from ..utils import get_memory_mb
 
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 
 
 def _get_server_ip() -> str:
