@@ -18,6 +18,11 @@ logger = logging.getLogger(__name__)
 _token_cache: dict[str, tuple[float, dict]] = {}
 _CACHE_MAX = 256
 
+# A token arrives within a second of Google issuing it, so without some
+# tolerance a server clock running even slightly slow rejects it as "used
+# too early".
+_CLOCK_SKEW_SECONDS = 10
+
 
 def _prune_cache(now: float) -> None:
     if len(_token_cache) < _CACHE_MAX:
@@ -37,16 +42,22 @@ def _verify_sync(token: str) -> Optional[dict]:
     from google.oauth2 import id_token as google_id_token
 
     return google_id_token.verify_oauth2_token(
-        token, google_requests.Request(), settings.google_client_id
+        token,
+        google_requests.Request(),
+        settings.google_client_id,
+        clock_skew_in_seconds=_CLOCK_SKEW_SECONDS,
     )
 
 
-async def verify_google_profile(token: str) -> Optional[dict]:
+async def verify_google_profile(
+    token: str, log_level: int = logging.DEBUG
+) -> Optional[dict]:
     """Validate a Google ID token; return {email, name, picture} or None.
 
     Accepts only tokens issued for our client ID with a verified email.
     This is authentication only — resolve_user() decides whether that
-    account may use the API.
+    account may use the API. Rejections are logged at log_level: quietly by
+    default, since any request can carry a junk token.
     """
     now = time.time()
     cached = _token_cache.get(token)
@@ -56,7 +67,7 @@ async def verify_google_profile(token: str) -> Optional[dict]:
     try:
         claims = await asyncio.to_thread(_verify_sync, token)
     except Exception as exc:
-        logger.debug("Google token rejected: %s", exc)
+        logger.log(log_level, "Google token rejected: %s", exc)
         return None
 
     if not claims.get("email_verified"):

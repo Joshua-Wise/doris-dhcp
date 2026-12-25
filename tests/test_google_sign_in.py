@@ -1,9 +1,15 @@
 import base64
+import datetime
 import hashlib
+import json
 import time
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding, rsa
+from cryptography.x509.oid import NameOID
 from fastapi.testclient import TestClient
 
 from agent import auth, google_oauth
@@ -189,6 +195,64 @@ def test_invalid_id_token(client, google):
     google.claims = ValueError("Token has wrong audience")
     assert sign_in(client).headers["location"] == "/login?error=failed"
     assert_no_session(client)
+
+
+def test_rejected_id_token_is_logged(client, google, caplog):
+    google.claims = ValueError("Token used too early")
+    sign_in(client)
+    assert "Google token rejected: Token used too early" in caplog.text
+
+
+@pytest.fixture
+def sign_token(monkeypatch):
+    """Sign ID tokens that Google's own library accepts as genuine."""
+    from google.oauth2 import id_token
+
+    key = rsa.generate_private_key(65537, 2048)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "test")])
+    now = datetime.datetime.now(datetime.timezone.utc)
+    day = datetime.timedelta(days=1)
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(name)
+        .public_key(key.public_key())
+        .serial_number(1)
+        .not_valid_before(now - day)
+        .not_valid_after(now + day)
+        .sign(key, hashes.SHA256())
+        .public_bytes(serialization.Encoding.PEM)
+        .decode()
+    )
+    monkeypatch.setattr(id_token, "_fetch_certs", lambda *_: {"k": cert})
+    monkeypatch.setattr(settings, "google_client_id", "client-id")
+
+    def encode(data):
+        return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+    def sign(issued_at):
+        header = {"alg": "RS256", "kid": "k"}
+        claims = {
+            "iss": "https://accounts.google.com",
+            "aud": "client-id",
+            "iat": int(issued_at),
+            "exp": int(issued_at) + 3600,
+        }
+        body = ".".join(encode(json.dumps(part).encode()) for part in (header, claims))
+        signature = key.sign(body.encode(), padding.PKCS1v15(), hashes.SHA256())
+        return f"{body}.{encode(signature)}"
+
+    return sign
+
+
+def test_slightly_slow_server_clock_is_tolerated(sign_token):
+    assert auth._verify_sync(sign_token(time.time() + 3))["aud"] == "client-id"
+
+
+@pytest.mark.parametrize("offset", [60, -3700])
+def test_future_and_expired_tokens_are_rejected(sign_token, offset):
+    with pytest.raises(ValueError):
+        auth._verify_sync(sign_token(time.time() + offset))
 
 
 def test_unverified_email(client, google):

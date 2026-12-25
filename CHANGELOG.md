@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.1
+
+- Fixed: Google sign-in failed on and off when the agent server's clock ran
+  slightly slow. Up to 10 seconds of difference is now allowed.
+- When Google sign-in fails because the ID token is rejected, the agent log
+  says why.
+
 ## 0.9.0
 
 - Google sign-in now runs on the agent as a normal redirect, replacing Google's

@@ -92,7 +92,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Doris Agent",
     description="REST API for Windows DHCP Server data",
-    version="0.9.0",
+    version="0.9.1",
     lifespan=lifespan,
 )
 
