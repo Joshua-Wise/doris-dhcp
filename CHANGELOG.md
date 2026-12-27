@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.2
 
 - Only admins can activate or deactivate a scope. The agent refuses anyone
   else, and the UI hides the button from them. Before, anyone on the Users list
