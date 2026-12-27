@@ -22,7 +22,7 @@ Doris stands for DHCP Options, Reservations, IPs & Scopes. It is a web-based das
 ## Features
 
 - **Dashboard** — Summary stat cards, IP utilization donut chart, per-scope bar chart, scope health list, critical alert banner, utilization history chart (SVG line chart), scope search filter
-- **Scopes** — Card grid with search and Active/Inactive filters, CSV export. Click a scope for detail view with IP usage donut, configuration info, DHCP options table, leases and reservations tables, and an Activate/Deactivate toggle
+- **Scopes** — Card grid with search and Active/Inactive filters, CSV export. Click a scope for detail view with IP usage donut, configuration info, DHCP options table, leases and reservations tables, and an Activate/Deactivate toggle for admins
 - **Leases** — All leases across all scopes with status pills (Active/Reserved/Expired/Expiring Soon), search, scope filter, expiry warnings (< 1h red, < 1d amber), CSV export, "Reserve" button to convert a lease to a reservation, "Release" button to delete a lease
 - **Reservations** — Dedicated page with search and scope filter. Create new reservations via modal form, delete existing ones with confirmation. "Reserve" buttons on lease tables for one-click conversion
 - **Global Search** — Full-screen overlay search across scopes, leases, and reservations with grouped results
@@ -158,7 +158,7 @@ like the SQLite file resolve against that same directory.
 | `GET` | `/scopes/{id}/reservations` | Reservations for a scope |
 | `GET` | `/scopes/{id}/options` | DHCP option values for a scope |
 | `GET` | `/scopes/export/csv` | Export all scopes as CSV |
-| `POST` | `/scopes/{id}/state` | Activate/deactivate a scope (direct PowerShell) |
+| `POST` | `/scopes/{id}/state` | Activate/deactivate a scope (direct PowerShell, admin) |
 | `GET` | `/leases` | All leases across all scopes |
 | `GET` | `/leases/search?q=` | Search leases by IP, MAC, or hostname |
 | `GET` | `/leases/export/csv` | Export all leases as CSV |

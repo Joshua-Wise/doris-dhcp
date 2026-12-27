@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Request
 from ..config import settings
 from ..models import User, UserCreate, CurrentUser
 from ..services.cache import cache_service
+from ._admin import require_admin
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -13,13 +14,6 @@ _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 def _env_emails() -> set[str]:
     return {e.lower() for e in settings.allowed_emails}
-
-
-def _require_admin(request: Request) -> dict:
-    user = getattr(request.state, "user", None)
-    if not user or not user.get("is_admin"):
-        raise HTTPException(status_code=403, detail="Admin access required")
-    return user
 
 
 @router.get("/me", response_model=CurrentUser)
@@ -34,7 +28,7 @@ async def get_me(request: Request):
 @router.get("", response_model=list[User])
 async def list_users(request: Request):
     """All portal users: env-configured admins plus the managed list."""
-    _require_admin(request)
+    require_admin(request)
     env = _env_emails()
     result = [User(email=e, is_admin=True, source="env") for e in sorted(env)]
     for row in await cache_service.list_users():
@@ -55,7 +49,7 @@ async def list_users(request: Request):
 @router.post("", response_model=User, status_code=201)
 async def add_user(body: UserCreate, request: Request):
     """Add (or update the role of) a portal user."""
-    admin = _require_admin(request)
+    admin = require_admin(request)
     email = body.email.strip().lower()
     if not _EMAIL_RE.match(email):
         raise HTTPException(status_code=400, detail=f"Invalid email: {body.email}")
@@ -80,7 +74,7 @@ async def add_user(body: UserCreate, request: Request):
 @router.delete("/{email}", status_code=204)
 async def remove_user(email: str, request: Request):
     """Remove a portal user from the managed list."""
-    admin = _require_admin(request)
+    admin = require_admin(request)
     email = email.strip().lower()
     if email in _env_emails():
         raise HTTPException(

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Only admins can activate or deactivate a scope. The agent refuses anyone
+  else, and the UI hides the button from them. Before, anyone on the Users list
+  could do it. Leases and reservations are unchanged: every user can still
+  manage them.
+
 ## 0.9.1
 
 - Fixed: Google sign-in failed on and off when the agent server's clock ran
