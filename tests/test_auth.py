@@ -1,6 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from agent.auth import issue_session
 from agent.config import settings
 from agent.main import app
 from tests.conftest import make_lease, make_scope, make_stat
@@ -106,3 +107,114 @@ async def test_lease_search_exact_hostname(client, synced):
     resp = client.get("/leases/search", params={"q": "lab-pc"}, headers=ro())
     assert len(resp.json()) == 2
     assert client.get("/leases/search", headers=ro()).status_code == 422
+
+
+# --- Scope state is for admins; leases and reservations are for every user ---
+
+STANDARD_USER = "user@example.com"
+LISTED_ADMIN = "admin@example.com"
+
+
+class RecordingDhcp:
+    """Records the writes that reach the DHCP server."""
+
+    def __init__(self):
+        self.calls = []
+
+    def __getattr__(self, name):
+        async def record(*args, **kwargs):
+            self.calls.append(name)
+            if name == "add_reservation":
+                return {
+                    "IPAddress": kwargs["ip_address"],
+                    "ScopeId": kwargs["scope_id"],
+                    "ClientId": kwargs["client_id"],
+                }
+
+        return record
+
+
+@pytest.fixture
+def dhcp_writes(monkeypatch):
+    dhcp = RecordingDhcp()
+    for module in ("scopes", "leases", "reservations", "_replication"):
+        monkeypatch.setattr(f"agent.routers.{module}.dhcp_service", dhcp)
+    return dhcp
+
+
+@pytest.fixture
+async def signed_in(client, cache, synced, monkeypatch):
+    """Headers for a signed-in user, by email."""
+    monkeypatch.setattr(settings, "google_client_id", "client-id-for-tests")
+    monkeypatch.setattr(settings, "allowed_emails", ["bootstrap@example.com"])
+    monkeypatch.setattr("agent.services.cache.cache_service", cache)
+    await cache.add_user(STANDARD_USER, False, added_by="test")
+    await cache.add_user(LISTED_ADMIN, True, added_by="test")
+
+    def headers(email):
+        token, _ = issue_session({"email": email})
+        return {"Authorization": f"Bearer {token}"}
+
+    return headers
+
+
+@pytest.mark.parametrize("state", ["Active", "Inactive"])
+async def test_standard_user_cannot_change_scope_state(
+    client, signed_in, dhcp_writes, state
+):
+    resp = client.post(
+        "/scopes/10.1.0.0/state", headers=signed_in(STANDARD_USER), json={"state": state}
+    )
+    assert resp.status_code == 403
+    assert resp.json()["detail"] == "Admin access required"
+    assert dhcp_writes.calls == []
+
+
+@pytest.mark.parametrize("email", [LISTED_ADMIN, "bootstrap@example.com"])
+async def test_admin_can_change_scope_state(client, signed_in, dhcp_writes, email):
+    resp = client.post(
+        "/scopes/10.1.0.0/state", headers=signed_in(email), json={"state": "Inactive"}
+    )
+    assert resp.status_code == 204
+    assert dhcp_writes.calls == ["set_scope_state", "replicate_scope"]
+
+
+async def test_admin_key_can_change_scope_state(client, synced, dhcp_writes):
+    resp = client.post(
+        "/scopes/10.1.0.0/state", headers=admin(), json={"state": "Inactive"}
+    )
+    assert resp.status_code == 204
+    assert "set_scope_state" in dhcp_writes.calls
+
+
+async def test_losing_admin_takes_effect_on_the_next_request(
+    client, cache, signed_in, dhcp_writes
+):
+    headers = signed_in(LISTED_ADMIN)
+    await cache.add_user(LISTED_ADMIN, False, added_by="test")
+    resp = client.post(
+        "/scopes/10.1.0.0/state", headers=headers, json={"state": "Inactive"}
+    )
+    assert resp.status_code == 403
+    assert dhcp_writes.calls == []
+
+
+async def test_standard_user_still_manages_leases_and_reservations(
+    client, signed_in, dhcp_writes
+):
+    headers = signed_in(STANDARD_USER)
+    created = client.post(
+        "/reservations",
+        headers=headers,
+        json={
+            "scope_id": "10.1.0.0",
+            "ip_address": "10.1.0.30",
+            "client_id": "AA-BB-CC-DD-EE-03",
+            "name": "printer",
+        },
+    )
+    deleted = client.delete("/reservations/10.1.0.0/10.1.0.30", headers=headers)
+    released = client.delete("/leases/10.1.0.0/10.1.0.20", headers=headers)
+    assert [r.status_code for r in (created, deleted, released)] == [201, 204, 204]
+    writes = [c for c in dhcp_writes.calls if c != "replicate_scope"]
+    assert writes == ["add_reservation", "remove_reservation", "remove_lease"]

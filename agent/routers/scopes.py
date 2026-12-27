@@ -2,12 +2,13 @@ import csv
 import io
 import logging
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 
 from ..models import ScopeWithStats, Lease, Reservation, ScopeStateUpdate
 from ..services.cache import cache_service
 from ..services.dhcp import dhcp_service, PowerShellError
+from ._admin import require_admin
 from ._replication import replicate_to_partner
 
 logger = logging.getLogger(__name__)
@@ -67,9 +68,11 @@ async def get_scope(scope_id: str):
     return ScopeWithStats.model_validate(scope)
 
 
-@router.post("/{scope_id}/state", status_code=204)
+@router.post(
+    "/{scope_id}/state", status_code=204, dependencies=[Depends(require_admin)]
+)
 async def set_scope_state(scope_id: str, body: ScopeStateUpdate):
-    """Activate or deactivate a scope (direct PowerShell)."""
+    """Activate or deactivate a scope (direct PowerShell). Admins only."""
     try:
         await dhcp_service.set_scope_state(scope_id, body.state)
     except ValueError as exc:

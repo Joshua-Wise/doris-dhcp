@@ -88,7 +88,7 @@ export default function Users() {
         </form>
         {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
         <p className="mt-3 text-xs text-muted-foreground">
-          Admins can manage this list; users can view and manage DHCP data. Re-adding an email updates its role.
+          Admins can manage this list and turn scopes on or off; users can view DHCP data and manage leases and reservations. Re-adding an email updates its role.
         </p>
       </Card>
 

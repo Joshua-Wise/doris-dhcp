@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'w
 import DataTable from 'wise-ui/layout/DataTable'
 import { Page } from 'wise-ui/layout/PageHeader'
 import SectionCard from 'wise-ui/layout/SectionCard'
-import { getScopes, getLeases, getReservations, getScopeOptions, createReservation, deleteReservation, setScopeState } from '../api/client'
+import { getMe, getScopes, getLeases, getReservations, getScopeOptions, createReservation, deleteReservation, setScopeState } from '../api/client'
 import DeleteReservationDialog from '../components/DeleteReservationDialog'
 import DonutChart from '../components/DonutChart'
 import InlineConfirm from '../components/InlineConfirm'
@@ -211,6 +211,9 @@ export default function ScopeDetail() {
     },
   })
 
+  // Only admins may turn a scope on or off; the agent enforces it too
+  const { data: me } = useQuery({ queryKey: ['me'], queryFn: getMe })
+
   const { data: scopes } = useQuery({
     queryKey: ['scopes'],
     queryFn: getScopes,
@@ -321,7 +324,7 @@ export default function ScopeDetail() {
         {scope && (
           <div className="flex items-center gap-3">
             <ScopeBadge scope={scope} />
-            {confirmingState ? (
+            {me?.is_admin && (confirmingState ? (
               <InlineConfirm
                 destructive={isActive}
                 label={`Confirm ${isActive ? 'deactivate' : 'activate'}`}
@@ -333,7 +336,7 @@ export default function ScopeDetail() {
               <Button variant="outline" size="sm" onClick={() => setConfirmingState(true)}>
                 {isActive ? 'Deactivate' : 'Activate'}
               </Button>
-            )}
+            ))}
           </div>
         )}
       </div>
